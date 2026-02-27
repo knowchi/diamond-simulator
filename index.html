@@ -82,7 +82,6 @@
             background: radial-gradient(circle, #1e293b 0%, #0f172a 100%);
             border: 1px solid var(--border-color); border-radius: 12px;
             width: 100%; max-width: 600px; 
-            /* 關鍵修復：拔掉死板的 height: 500px，改成固定比例自動縮放 */
             aspect-ratio: 6 / 5; height: auto; 
             box-shadow: 0 10px 30px rgba(0,0,0,0.5);
         }
@@ -502,7 +501,17 @@
             gradeEn.innerText = "Good"; gradeTw.innerText = "良好切割";
             gradeEn.style.background = "linear-gradient(90deg, #facc15, #f97316)"; 
         } else {
-            gradeEn.innerText = "Poor"; gradeTw.innerText = "不良切割 (漏光)";
+            gradeEn.innerText = "Poor"; 
+            
+            // 專業寶石學判定邏輯
+            if (pa > 42.5) {
+                gradeTw.innerText = "不良切割 (釘頭現象 Nailhead)";
+            } else if (pa < 38) {
+                gradeTw.innerText = "不良切割 (魚眼現象 Fish-eye)";
+            } else {
+                gradeTw.innerText = "不良切割 (嚴重漏光)";
+            }
+            
             gradeEn.style.background = "linear-gradient(90deg, #f87171, #ef4444)"; 
         }
         
