@@ -335,9 +335,10 @@
 
     const inputs = ['ca', 'pa', 'table', 'ri', 'dispersion', 'ray1', 'ray2'].map(id => document.getElementById(`param-${id}`));
     
+    // 💡 莫桑石的折射率已經幫你改好 2.650 囉！
     const presets = {
         ideal: { ca: 34.5, pa: 40.8, table: 57, ri: 2.417, dispersion: 0.044 },
-        moissanite: { ca: 34.5, pa: 40.8, table: 57, ri: 2.648, dispersion: 0.104 }
+        moissanite: { ca: 34.5, pa: 40.8, table: 57, ri: 2.650, dispersion: 0.104 }
     };
     
     const initialParams = { ca: 34.5, pa: 40.8, table: 57, ri: 2.417, dispersion: 0.044, ray1: -15, ray2: 15 };
@@ -366,7 +367,12 @@
                 let unit = '';
                 if(id==='ca' || id==='pa') unit = '°';
                 if(id==='table') unit = '%';
-                el.innerText = document.getElementById(`param-${id}`).value + unit;
+                // 折射率和色散值確保顯示小數點後三位
+                if(id==='ri' || id==='dispersion') {
+                    el.innerText = parseFloat(document.getElementById(`param-${id}`).value).toFixed(3);
+                } else {
+                    el.innerText = document.getElementById(`param-${id}`).value + unit;
+                }
             }
         });
         
