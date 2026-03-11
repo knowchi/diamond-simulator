@@ -48,7 +48,7 @@
             -webkit-backdrop-filter: blur(10px);
         }
 
-        /* Left Panel - Controls */
+        /* 控制面板 */
         .controls { flex: 1; min-width: 300px; max-width: 350px; }
         .control-group { margin-bottom: 12px; }
         .control-group label {
@@ -61,22 +61,22 @@
         .presets {
             display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 15px;
         }
-        /* 讓重置按鈕可以橫跨兩格，版面更整齊 */
-        .btn-reset { grid-column: span 2; }
+        .btn-reset { grid-column: span 2; margin-top: 5px; }
 
         .btn {
             background: #1e293b; color: #e2e8f0; border: 1px solid #475569;
-            padding: 6px 10px; border-radius: 6px; cursor: pointer;
-            font-size: 0.8rem; transition: 0.2s; text-align: center;
+            padding: 8px 10px; border-radius: 6px; cursor: pointer;
+            font-size: 0.85rem; transition: 0.2s; text-align: center;
+            line-height: 1.4; 
         }
         .btn:hover { background: #334155; border-color: var(--accent); }
-        .btn-reset { border-color: #ef4444; color: #fca5a5; }
+        .btn-reset { border-color: #ef4444; color: #fca5a5; padding: 6px 10px; }
         .btn-reset:hover { background: rgba(239, 68, 68, 0.1); border-color: #f87171; }
         
         .btn-primary { background: var(--accent); color: #020617; border: none; font-weight: bold; width: 100%; padding: 10px; margin-top: 10px;}
         .btn-primary:hover { background: var(--accent-hover); }
 
-        /* Center Canvas */
+        /* 畫布 */
         .visualization {
             flex: 2; min-width: 400px;
             display: flex; flex-direction: column; align-items: center; position: relative;
@@ -90,7 +90,7 @@
         }
         .canvas-controls { display: flex; gap: 10px; margin-top: 15px; width: 100%; max-width: 600px; }
 
-        /* Right Panel - Stats */
+        /* 數據面板 */
         .stats { flex: 1; min-width: 300px; max-width: 350px; }
         
         .metric-card {
@@ -122,58 +122,97 @@
         }
         .grade-sub { font-size: 0.9rem; color: var(--text-muted); margin-top: 5px; }
 
+        /* 右下角懸浮按鈕 (FAB) */
+        .fab-container {
+            position: fixed; bottom: 25px; right: 25px;
+            display: flex; flex-direction: column; gap: 15px; z-index: 100;
+        }
+        .fab {
+            width: 50px; height: 50px; border-radius: 50%;
+            background: var(--panel-bg-dark); color: var(--text-main);
+            border: 1px solid var(--border-color);
+            display: flex; justify-content: center; align-items: center;
+            font-size: 1.2rem; cursor: pointer; font-weight: bold;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+            transition: all 0.3s ease; backdrop-filter: blur(5px);
+        }
+        .fab:hover { background: var(--accent); color: #020617; transform: scale(1.1); }
+
+        /* 說明視窗 (Modal) */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6); backdrop-filter: blur(4px);
+            display: flex; justify-content: center; align-items: center;
+            z-index: 999; opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+        }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+        .modal-content {
+            background: var(--panel-bg-dark); border: 1px solid var(--border-color);
+            border-radius: 12px; padding: 30px; max-width: 400px; width: 90%;
+            position: relative; transform: translateY(20px); transition: transform 0.3s ease;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+        .modal-overlay.active .modal-content { transform: translateY(0); }
+        .modal-close {
+            position: absolute; top: 15px; right: 15px; font-size: 1.5rem;
+            cursor: pointer; color: var(--text-muted); transition: 0.2s;
+        }
+        .modal-close:hover { color: #f87171; }
+        .modal-content h2 { margin-top: 0; color: var(--accent); font-size: 1.5rem; }
+        .modal-content ul { padding-left: 20px; line-height: 1.6; color: var(--text-main); font-size: 0.95rem; }
+        .modal-content li { margin-bottom: 10px; }
+
         @media (max-width: 1024px) {
             body { padding: 15px; }
-            header h1 { font-size: 1.5rem; }
             .container { flex-direction: column; align-items: stretch; }
-            .controls, .visualization, .stats { min-width: 100%; max-width: none; width: 100%; flex: none; }
+            .controls, .visualization, .stats { min-width: 100%; width: 100%; }
         }
     </style>
 </head>
 <body>
 
     <header>
-        <h1>💎 寶石光學模擬器 Diamond Optics Simulator</h1>
-        <div style="color: var(--text-muted); font-size: 0.9rem; margin-top: 5px;">互動式光線追蹤與切割優化工具</div>
+        <h1 id="t-maintitle">💎 寶石光學模擬器</h1>
+        <div id="t-subtitle" style="color: var(--text-muted); font-size: 0.9rem; margin-top: 5px;">互動式光線追蹤與切割優化工具</div>
     </header>
 
     <div class="container">
         <div class="panel controls">
-            <h3 style="margin-top:0;">⚙️ 參數控制</h3>
+            <h3 id="t-controls" style="margin-top:0;">⚙️ 參數控制</h3>
             
             <div class="presets">
-                <button class="btn" onclick="applyPreset('ideal')">理想切割 (鑽石)</button>
-                <button class="btn" onclick="applyPreset('moissanite')">合成莫桑石<br>(高色散)</button>
-                <button class="btn btn-reset" onclick="resetParams()">🔄 初始重置</button>
+                <button class="btn" id="b-ideal" onclick="applyPreset('ideal')">理想切割<br>(鑽石)</button>
+                <button class="btn" id="b-moissanite" onclick="applyPreset('moissanite')">合成莫桑石<br>(高色散)</button>
+                <button class="btn btn-reset" id="b-reset" onclick="resetParams()">🔄 初始重置</button>
             </div>
 
             <div class="control-group">
-                <label>冠角 (Crown Angle) <span id="val-ca">34.5°</span></label>
+                <label><span id="l-ca">冠角 (Crown Angle)</span> <span id="val-ca">34.5°</span></label>
                 <input type="range" id="param-ca" min="20" max="50" step="0.5" value="34.5">
             </div>
             <div class="control-group">
-                <label>亭角 (Pavilion Angle) <span id="val-pa">40.8°</span></label>
+                <label><span id="l-pa">亭角 (Pavilion Angle)</span> <span id="val-pa">40.8°</span></label>
                 <input type="range" id="param-pa" min="30" max="55" step="0.1" value="40.8">
             </div>
             <div class="control-group">
-                <label>桌面比例 (Table Size) <span id="val-table">57%</span></label>
+                <label><span id="l-table">桌面比例 (Table Size)</span> <span id="val-table">57%</span></label>
                 <input type="range" id="param-table" min="40" max="75" step="1" value="57">
             </div>
             <div class="control-group">
-                <label>折射率 (Refractive Index) <span id="val-ri">2.417</span></label>
+                <label><span id="l-ri">折射率 (Refractive Index)</span> <span id="val-ri">2.417</span></label>
                 <input type="range" id="param-ri" min="1.5" max="3.0" step="0.001" value="2.417">
             </div>
             <div class="control-group">
-                <label>色散值 (Dispersion) <span id="val-dispersion">0.044</span></label>
+                <label><span id="l-disp">色散值 (Dispersion)</span> <span id="val-dispersion">0.044</span></label>
                 <input type="range" id="param-dispersion" min="0.010" max="0.150" step="0.001" value="0.044">
             </div>
 
             <div class="control-group" style="margin-top: 20px;">
-                <label style="color:var(--ray-color-1); font-weight: bold;">🟡 光線 1 入射點</label>
+                <label style="color:var(--ray-color-1); font-weight: bold;"><span id="l-ray1">🟡 光線 1 入射點</span></label>
                 <input type="range" id="param-ray1" min="-40" max="0" step="1" value="-15">
             </div>
             <div class="control-group">
-                <label style="color:var(--ray-color-2); font-weight: bold;">🔵 光線 2 入射點</label>
+                <label style="color:var(--ray-color-2); font-weight: bold;"><span id="l-ray2">🔵 光線 2 入射點</span></label>
                 <input type="range" id="param-ray2" min="0" max="40" step="1" value="15">
             </div>
         </div>
@@ -181,46 +220,121 @@
         <div class="panel visualization">
             <canvas id="simCanvas" width="600" height="500"></canvas>
             <div class="canvas-controls">
-                <button class="btn btn-primary" id="btn-play">▶️ 播放光學路徑動畫</button>
+                <button class="btn btn-primary" id="b-play">▶️ 播放光學路徑動畫</button>
             </div>
         </div>
 
         <div class="panel stats">
-            <h3 style="margin-top:0;">📈 光學性能</h3>
+            <h3 id="t-stats" style="margin-top:0;">📈 光學性能</h3>
             
             <div class="metric-card">
-                <div class="metric-title">光線返回率 (Light Return)</div>
+                <div class="metric-title" id="m-return">光線返回率 (Light Return)</div>
                 <div class="metric-value" id="val-return-rate">100.0%</div>
                 <div class="bar-bg"><div class="bar-fill" id="bar-return-rate"></div></div>
             </div>
             <div class="metric-card">
-                <div class="metric-title">火彩指數 (Fire Index)</div>
+                <div class="metric-title" id="m-fire">火彩指數 (Fire Index)</div>
                 <div class="metric-value" id="val-fire">10.0</div>
                 <div class="bar-bg"><div class="bar-fill" id="bar-fire"></div></div>
             </div>
             <div class="metric-card">
-                <div class="metric-title">亮度評分 (Brilliance)</div>
+                <div class="metric-title" id="m-brilliance">亮度評分 (Brilliance)</div>
                 <div class="metric-value" id="val-brilliance">10.0</div>
                 <div class="bar-bg"><div class="bar-fill" id="bar-brilliance"></div></div>
             </div>
 
             <div class="grade-card">
-                <div class="grade-title">💯 整體評級</div>
+                <div class="grade-title" id="m-grade">💯 整體評級</div>
                 <div class="grade-text" id="val-grade-en">Excellent</div>
                 <div class="grade-sub" id="val-grade-tw">極優切割</div>
             </div>
         </div>
     </div>
 
+    <div class="fab-container">
+        <div class="fab" id="btn-lang" onclick="toggleLanguage()" title="切換語言">EN</div>
+        <div class="fab" onclick="toggleModal()" title="使用說明">❓</div>
+    </div>
+
+    <div class="modal-overlay" id="helpModal">
+        <div class="modal-content">
+            <div class="modal-close" onclick="toggleModal()">✖</div>
+            <h2 id="h-title">📖 使用說明</h2>
+            <ul>
+                <li id="h-1"><strong>選擇預設：</strong>點擊左上方按鈕，快速載入標準鑽石或合成莫桑石的參數。</li>
+                <li id="h-2"><strong>滑桿微調：</strong>拖曳冠角與亭角，觀察右側漏光數據的變化。</li>
+                <li id="h-3"><strong>移動光線：</strong>調整下方黃色與藍色光線滑桿，觀察不同入射點的光路。</li>
+                <li id="h-4"><strong>播放動畫：</strong>點擊中間底部的播放鈕，觀看動態光線追蹤過程！</li>
+            </ul>
+        </div>
+    </div>
+
 <script>
+    // --- 語言切換邏輯 (Dictionary) ---
+    let currentLang = 'zh';
+    const dict = {
+        zh: {
+            't-maintitle': '💎 寶石光學模擬器', 't-subtitle': '互動式光線追蹤與切割優化工具',
+            't-controls': '⚙️ 參數控制', 'b-ideal': '理想切割<br>(鑽石)', 'b-moissanite': '合成莫桑石<br>(高色散)', 'b-reset': '🔄 初始重置',
+            'l-ca': '冠角 (Crown Angle)', 'l-pa': '亭角 (Pavilion Angle)', 'l-table': '桌面比例 (Table Size)',
+            'l-ri': '折射率 (Refractive Index)', 'l-disp': '色散值 (Dispersion)', 
+            'l-ray1': '🟡 光線 1 入射點', 'l-ray2': '🔵 光線 2 入射點',
+            'b-play': '▶️ 播放光學路徑動畫', 't-stats': '📈 光學性能',
+            'm-return': '光線返回率 (Light Return)', 'm-fire': '火彩指數 (Fire Index)', 'm-brilliance': '亮度評分 (Brilliance)', 'm-grade': '💯 整體評級',
+            'h-title': '📖 使用說明',
+            'h-1': '<strong>選擇預設：</strong>點擊左上方按鈕，快速載入標準鑽石或合成莫桑石的參數。',
+            'h-2': '<strong>滑桿微調：</strong>拖曳冠角與亭角，觀察右側漏光數據的變化。',
+            'h-3': '<strong>移動光線：</strong>調整下方黃色與藍色光線滑桿，觀察不同入射點的光路。',
+            'h-4': '<strong>播放動畫：</strong>點擊中間底部的播放鈕，觀看動態光線追蹤過程！'
+        },
+        en: {
+            't-maintitle': '💎 Diamond Optics Simulator', 't-subtitle': 'Interactive Ray Tracing & Cut Optimization Tool',
+            't-controls': '⚙️ Parameters', 'b-ideal': 'Ideal Cut<br>(Diamond)', 'b-moissanite': 'Synthetic Moissanite<br>(High Fire)', 'b-reset': '🔄 Reset',
+            'l-ca': 'Crown Angle', 'l-pa': 'Pavilion Angle', 'l-table': 'Table Size',
+            'l-ri': 'Refractive Index', 'l-disp': 'Dispersion', 
+            'l-ray1': '🟡 Ray 1 Origin', 'l-ray2': '🔵 Ray 2 Origin',
+            'b-play': '▶️ Play Light Ray Animation', 't-stats': '📈 Optical Stats',
+            'm-return': 'Light Return', 'm-fire': 'Fire Index', 'm-brilliance': 'Brilliance Score', 'm-grade': '💯 Overall Grade',
+            'h-title': '📖 How to Use',
+            'h-1': '<strong>Presets:</strong> Click buttons to load standard Diamond or Synthetic Moissanite params.',
+            'h-2': '<strong>Sliders:</strong> Adjust angles and watch light leakage stats change.',
+            'h-3': '<strong>Move Rays:</strong> Adjust yellow and blue sliders to change ray origin.',
+            'h-4': '<strong>Animation:</strong> Click play to watch dynamic ray tracing!'
+        }
+    };
+
+    function toggleLanguage() {
+        currentLang = currentLang === 'zh' ? 'en' : 'zh';
+        document.getElementById('btn-lang').innerText = currentLang === 'zh' ? 'EN' : '中';
+        
+        for (let id in dict[currentLang]) {
+            if (document.getElementById(id)) {
+                document.getElementById(id).innerHTML = dict[currentLang][id];
+            }
+        }
+        updateDynamicStats(ray1ReturnedGlobal, ray2ReturnedGlobal); // 重新更新評級文字
+    }
+
+    // --- 說明視窗邏輯 ---
+    function toggleModal() {
+        const modal = document.getElementById('helpModal');
+        modal.classList.toggle('active');
+    }
+
+    // 點擊背景也能關閉視窗
+    document.getElementById('helpModal').addEventListener('click', function(e) {
+        if (e.target === this) toggleModal();
+    });
+
+    // --- 核心光學模擬邏輯 ---
     const canvas = document.getElementById('simCanvas');
     const ctx = canvas.getContext('2d');
     let animationFrameId = null;
     let animProgress = 1.0; 
+    let ray1ReturnedGlobal = true, ray2ReturnedGlobal = true; // 紀錄狀態供語言切換使用
 
     const inputs = ['ca', 'pa', 'table', 'ri', 'dispersion', 'ray1', 'ray2'].map(id => document.getElementById(`param-${id}`));
     
-    // 把深切割的預設參數也拔掉了！
     const presets = {
         ideal: { ca: 34.5, pa: 40.8, table: 57, ri: 2.417, dispersion: 0.044 },
         moissanite: { ca: 34.5, pa: 40.8, table: 57, ri: 2.648, dispersion: 0.104 }
@@ -277,11 +391,7 @@
         const t1 = (v2.x * v1.y - v2.y * v1.x) / dotP;
         const t2 = (v1.x * v3.x + v1.y * v3.y) / dotP;
         if (t1 > 0.0001 && t2 >= 0 && t2 <= 1) {
-            return {
-                point: {x: rayOrigin.x + rayDir.x * t1, y: rayOrigin.y + rayDir.y * t1},
-                distance: t1,
-                normal: normalize({x: -v2.y, y: v2.x}) 
-            };
+            return { point: {x: rayOrigin.x + rayDir.x * t1, y: rayOrigin.y + rayDir.y * t1}, distance: t1, normal: normalize({x: -v2.y, y: v2.x}) };
         }
         return null;
     }
@@ -298,72 +408,45 @@
         const pavH = (W / 2) * Math.tan(deg2rad(pa));
 
         const pts = [
-            {x: -tableW/2, y: -crownH - girdleH/2}, 
-            {x: tableW/2, y: -crownH - girdleH/2},  
-            {x: W/2, y: -girdleH/2},                
-            {x: W/2, y: girdleH/2},                 
-            {x: 0, y: pavH + girdleH/2},            
-            {x: -W/2, y: girdleH/2},                
-            {x: -W/2, y: -girdleH/2}                
+            {x: -tableW/2, y: -crownH - girdleH/2}, {x: tableW/2, y: -crownH - girdleH/2},  
+            {x: W/2, y: -girdleH/2}, {x: W/2, y: girdleH/2},                 
+            {x: 0, y: pavH + girdleH/2}, {x: -W/2, y: girdleH/2}, {x: -W/2, y: -girdleH/2}                
         ];
         return pts.map(p => ({x: p.x * scale, y: p.y * scale}));
     }
 
     function traceRay(origin, dir, polygon) {
-        const nAir = 1.0;
-        const nGem = parseFloat(document.getElementById('param-ri').value);
-        let path = [origin];
-        let currentOrigin = origin;
-        let currentDir = normalize(dir);
-        let inside = false;
-        let isLightReturned = false;
+        const nAir = 1.0; const nGem = parseFloat(document.getElementById('param-ri').value);
+        let path = [origin]; let currentOrigin = origin; let currentDir = normalize(dir);
+        let inside = false; let isLightReturned = false;
 
         for (let step = 0; step < 10; step++) {
             let closestHit = null;
-
             for (let i = 0; i < polygon.length; i++) {
-                const p1 = polygon[i];
-                const p2 = polygon[(i+1)%polygon.length];
-                const hit = getIntersection(currentOrigin, currentDir, p1, p2);
-                if (hit && (!closestHit || hit.distance < closestHit.distance)) {
-                    closestHit = hit;
-                }
+                const hit = getIntersection(currentOrigin, currentDir, polygon[i], polygon[(i+1)%polygon.length]);
+                if (hit && (!closestHit || hit.distance < closestHit.distance)) closestHit = hit;
             }
 
             if (!closestHit) {
-                path.push({x: currentOrigin.x + currentDir.x * 1000, y: currentOrigin.y + currentDir.y * 1000});
-                break;
+                path.push({x: currentOrigin.x + currentDir.x * 1000, y: currentOrigin.y + currentDir.y * 1000}); break;
             }
 
             path.push(closestHit.point);
             let normal = closestHit.normal;
-
             let cosI = dot(currentDir, normal);
-            let n1 = inside ? nGem : nAir;
-            let n2 = inside ? nAir : nGem;
+            let n1 = inside ? nGem : nAir; let n2 = inside ? nAir : nGem;
             let actualNormal = normal;
 
-            if (cosI > 0) { 
-                actualNormal = {x: -normal.x, y: -normal.y};
-                cosI = dot(currentDir, actualNormal);
-            }
-
+            if (cosI > 0) { actualNormal = {x: -normal.x, y: -normal.y}; cosI = dot(currentDir, actualNormal); }
             cosI = -cosI; 
             const sinT2 = (n1/n2)*(n1/n2) * (1.0 - cosI*cosI);
 
             if (sinT2 > 1.0 && inside) {
-                currentDir = {
-                    x: currentDir.x + 2 * cosI * actualNormal.x,
-                    y: currentDir.y + 2 * cosI * actualNormal.y
-                };
+                currentDir = { x: currentDir.x + 2 * cosI * actualNormal.x, y: currentDir.y + 2 * cosI * actualNormal.y };
                 currentOrigin = {x: closestHit.point.x + currentDir.x * 0.1, y: closestHit.point.y + currentDir.y * 0.1};
             } else {
                 const cosT = Math.sqrt(1.0 - sinT2);
-                currentDir = {
-                    x: (n1/n2) * currentDir.x + ((n1/n2)*cosI - cosT) * actualNormal.x,
-                    y: (n1/n2) * currentDir.y + ((n1/n2)*cosI - cosT) * actualNormal.y
-                };
-                
+                currentDir = { x: (n1/n2) * currentDir.x + ((n1/n2)*cosI - cosT) * actualNormal.x, y: (n1/n2) * currentDir.y + ((n1/n2)*cosI - cosT) * actualNormal.y };
                 inside = !inside; 
                 currentOrigin = {x: closestHit.point.x + currentDir.x * 0.1, y: closestHit.point.y + currentDir.y * 0.1};
                 
@@ -379,31 +462,17 @@
 
     function draw() {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        
-        const cx = canvas.width / 2;
-        const cy = canvas.height / 2 - 20;
-        const baseWidth = 100; 
-        const scale = 3.5; 
+        const cx = canvas.width / 2; const cy = canvas.height / 2 - 20;
+        const scale = 3.5; const poly = buildDiamondGeometry(100, scale);
 
-        const poly = buildDiamondGeometry(baseWidth, scale);
-
-        ctx.save();
-        ctx.translate(cx, cy);
+        ctx.save(); ctx.translate(cx, cy);
         
-        ctx.beginPath();
-        ctx.moveTo(poly[0].x, poly[0].y);
-        for(let i=1; i<poly.length; i++) ctx.lineTo(poly[i].x, poly[i].y);
-        ctx.closePath();
+        ctx.beginPath(); ctx.moveTo(poly[0].x, poly[0].y);
+        for(let i=1; i<poly.length; i++) ctx.lineTo(poly[i].x, poly[i].y); ctx.closePath();
         
         const grad = ctx.createLinearGradient(0, -100, 0, 150);
-        grad.addColorStop(0, 'rgba(255, 255, 255, 0.1)');
-        grad.addColorStop(1, 'rgba(56, 189, 248, 0.05)');
-        ctx.fillStyle = grad;
-        ctx.fill();
-        
-        ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
+        grad.addColorStop(0, 'rgba(255, 255, 255, 0.1)'); grad.addColorStop(1, 'rgba(56, 189, 248, 0.05)');
+        ctx.fillStyle = grad; ctx.fill(); ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5; ctx.stroke();
 
         ctx.beginPath();
         ctx.moveTo(poly[0].x, poly[0].y); ctx.lineTo(poly[6].x, poly[6].y);
@@ -411,48 +480,33 @@
         ctx.moveTo(poly[6].x, poly[6].y); ctx.lineTo(poly[4].x, poly[4].y);
         ctx.moveTo(poly[2].x, poly[2].y); ctx.lineTo(poly[4].x, poly[4].y);
         ctx.moveTo(poly[6].x, poly[6].y); ctx.lineTo(poly[2].x, poly[2].y);
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.3)';
-        ctx.lineWidth = 1;
-        ctx.stroke();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.3)'; ctx.lineWidth = 1; ctx.stroke();
 
-        const rx1 = parseFloat(document.getElementById('param-ray1').value) * scale;
-        const rx2 = parseFloat(document.getElementById('param-ray2').value) * scale;
-        
-        const ray1 = traceRay({x: rx1, y: -300}, {x: 0, y: 1}, poly);
-        const ray2 = traceRay({x: rx2, y: -300}, {x: 0, y: 1}, poly);
+        const ray1 = traceRay({x: parseFloat(document.getElementById('param-ray1').value) * scale, y: -300}, {x: 0, y: 1}, poly);
+        const ray2 = traceRay({x: parseFloat(document.getElementById('param-ray2').value) * scale, y: -300}, {x: 0, y: 1}, poly);
 
-        drawRay(ray1.path, '#fce09f', animProgress); 
-        drawRay(ray2.path, '#689cd0', animProgress); 
-
+        drawRay(ray1.path, '#fce09f', animProgress); drawRay(ray2.path, '#689cd0', animProgress); 
         ctx.restore();
 
+        ray1ReturnedGlobal = ray1.isLightReturned; ray2ReturnedGlobal = ray2.isLightReturned;
         updateDynamicStats(ray1.isLightReturned, ray2.isLightReturned);
     }
 
     function drawRay(path, color, progress) {
         if(path.length < 2) return;
-        let totalLength = 0; let segmentLengths = [];
+        let totalLength = 0; let segs = [];
+        for(let i=0; i<path.length-1; i++) { let l = distance(path[i], path[i+1]); totalLength += l; segs.push(l); }
+        let targetL = totalLength * progress; let currentL = 0;
+
+        ctx.beginPath(); ctx.moveTo(path[0].x, path[0].y);
         for(let i=0; i<path.length-1; i++) {
-            let l = distance(path[i], path[i+1]);
-            totalLength += l; segmentLengths.push(l);
-        }
-
-        let targetLength = totalLength * progress; let currentLength = 0;
-
-        ctx.beginPath();
-        ctx.moveTo(path[0].x, path[0].y);
-
-        for(let i=0; i<path.length-1; i++) {
-            if (currentLength + segmentLengths[i] <= targetLength) {
-                ctx.lineTo(path[i+1].x, path[i+1].y); currentLength += segmentLengths[i];
-            } else {
-                let ratio = (targetLength - currentLength) / segmentLengths[i];
-                ctx.lineTo(path[i].x + (path[i+1].x - path[i].x) * ratio, path[i].y + (path[i+1].y - path[i].y) * ratio);
-                break;
+            if (currentL + segs[i] <= targetL) { ctx.lineTo(path[i+1].x, path[i+1].y); currentL += segs[i]; } 
+            else {
+                let r = (targetL - currentL) / segs[i];
+                ctx.lineTo(path[i].x + (path[i+1].x - path[i].x) * r, path[i].y + (path[i+1].y - path[i].y) * r); break;
             }
         }
-        ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.shadowBlur = 12; ctx.shadowColor = color;
-        ctx.stroke(); ctx.shadowBlur = 0; 
+        ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.shadowBlur = 12; ctx.shadowColor = color; ctx.stroke(); ctx.shadowBlur = 0; 
     }
 
     function updateDynamicStats(r1Return, r2Return) {
@@ -460,65 +514,47 @@
         const pa = parseFloat(document.getElementById('param-pa').value);
         const dispersion = parseFloat(document.getElementById('param-dispersion').value);
         
-        let caDev = Math.abs(ca - 34.5);
-        let paDev = Math.abs(pa - 40.8);
-        let baseScore = 100 - (caDev * 2.5) - (paDev * 5);
-        
+        let score = Math.max(0, Math.min(100, 100 - (Math.abs(ca - 34.5) * 2.5) - (Math.abs(pa - 40.8) * 5)));
         let returns = (r1Return ? 1 : 0) + (r2Return ? 1 : 0);
-        if (returns === 1) baseScore -= 15;
-        if (returns === 0) baseScore -= 40;
+        if (returns === 1) score -= 15; if (returns === 0) score -= 40;
+        score = Math.max(0, Math.min(100, score));
         
-        let score = Math.max(0, Math.min(100, baseScore)); 
-        
-        let dispersionMultiplier = dispersion / 0.044; 
-        let fireBase = (score / 10) * dispersionMultiplier;
-        let fire = Math.min(10, Math.max(0, fireBase + (ca > 35 ? 0.3 : -0.2))); 
-
+        let fire = Math.min(10, Math.max(0, ((score / 10) * (dispersion / 0.044)) + (ca > 35 ? 0.3 : -0.2))); 
         let brilliance = score / 10;
 
         document.getElementById('val-return-rate').innerText = score.toFixed(1) + '%';
         document.getElementById('val-fire').innerText = fire.toFixed(1);
         document.getElementById('val-brilliance').innerText = brilliance.toFixed(1);
-
         document.getElementById('bar-return-rate').style.width = score + '%';
         document.getElementById('bar-fire').style.width = (fire * 10) + '%';
         document.getElementById('bar-brilliance').style.width = (brilliance * 10) + '%';
 
-        const gradeEn = document.getElementById('val-grade-en');
-        const gradeTw = document.getElementById('val-grade-tw');
-        
+        const gEn = document.getElementById('val-grade-en'); const gTw = document.getElementById('val-grade-tw');
         if (score >= 90) {
-            gradeEn.innerText = "Excellent"; gradeTw.innerText = "極優切割";
-            gradeEn.style.background = "var(--gradient-bar)";
+            gEn.innerText = "Excellent"; gTw.innerText = currentLang === 'zh' ? "極優切割" : "Ideal Cut";
+            gEn.style.background = "var(--gradient-bar)";
         } else if (score >= 75) {
-            gradeEn.innerText = "Very Good"; gradeTw.innerText = "優良切割";
-            gradeEn.style.background = "linear-gradient(90deg, #4ade80, #3b82f6)"; 
+            gEn.innerText = "Very Good"; gTw.innerText = currentLang === 'zh' ? "優良切割" : "Good Cut";
+            gEn.style.background = "linear-gradient(90deg, #4ade80, #3b82f6)"; 
         } else if (score >= 60) {
-            gradeEn.innerText = "Good"; gradeTw.innerText = "良好切割";
-            gradeEn.style.background = "linear-gradient(90deg, #facc15, #f97316)"; 
+            gEn.innerText = "Good"; gTw.innerText = currentLang === 'zh' ? "良好切割" : "Fair Cut";
+            gEn.style.background = "linear-gradient(90deg, #facc15, #f97316)"; 
         } else {
-            gradeEn.innerText = "Poor"; 
-            if (pa > 42.5) {
-                gradeTw.innerText = "不良切割 (釘頭現象 Nailhead)";
-            } else if (pa < 38) {
-                gradeTw.innerText = "不良切割 (魚眼現象 Fish-eye)";
-            } else {
-                gradeTw.innerText = "不良切割 (嚴重漏光)";
-            }
-            gradeEn.style.background = "linear-gradient(90deg, #f87171, #ef4444)"; 
+            gEn.innerText = "Poor"; 
+            if (pa > 42.5) gTw.innerText = currentLang === 'zh' ? "不良 (釘頭 Nailhead)" : "Poor (Nailhead)";
+            else if (pa < 38) gTw.innerText = currentLang === 'zh' ? "不良 (魚眼 Fish-eye)" : "Poor (Fish-eye)";
+            else gTw.innerText = currentLang === 'zh' ? "不良 (嚴重漏光)" : "Poor (Light Leakage)";
+            gEn.style.background = "linear-gradient(90deg, #f87171, #ef4444)"; 
         }
-        gradeEn.style.webkitBackgroundClip = "text";
-        gradeEn.style.webkitTextFillColor = "transparent";
+        gEn.style.webkitBackgroundClip = "text"; gEn.style.webkitTextFillColor = "transparent";
     }
 
-    document.getElementById('btn-play').addEventListener('click', () => {
+    document.getElementById('b-play').addEventListener('click', () => {
         if (animationFrameId) cancelAnimationFrame(animationFrameId);
         animProgress = 0;
         function animate() {
-            animProgress += 0.008; 
-            if (animProgress > 1.0) animProgress = 1.0;
-            draw();
-            if (animProgress < 1.0) animationFrameId = requestAnimationFrame(animate);
+            animProgress += 0.008; if (animProgress > 1.0) animProgress = 1.0;
+            draw(); if (animProgress < 1.0) animationFrameId = requestAnimationFrame(animate);
         }
         animate();
     });
